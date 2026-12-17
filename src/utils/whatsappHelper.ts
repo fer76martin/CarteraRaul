@@ -194,7 +194,7 @@ export function computePolicyRenewalParams(
 
   return {
     greeting: getTimeBasedGreeting(now),
-    senderName: 'Sandy',
+    senderName: 'Rita',
     teamLeader: 'Ing Raul Ramirez',
     renewalMonth,
     policyType: detectPolicyTypeLabel(policy),
