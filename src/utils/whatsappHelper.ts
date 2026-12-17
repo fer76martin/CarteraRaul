@@ -210,7 +210,7 @@ export function computePolicyRenewalParams(
  */
 export function buildRenewalWhatsAppMessage(params: WhatsAppMessageParams): string {
   const greeting = params.greeting.trim() || getTimeBasedGreeting();
-  const sender = params.senderName.trim() || 'Sandy';
+  const sender = params.senderName.trim() || 'Rita';
   const team = params.teamLeader.trim() || 'Ing Raul Ramirez';
   const month = params.renewalMonth.trim().toUpperCase() || 'ESTE MES';
   const policyType = params.policyType.trim() || 'GMM';
@@ -337,7 +337,7 @@ export function buildOverduePaymentWhatsAppMessage(params: OverduePaymentParams)
   const dueDate = params.dueDate.trim() || 'pasado mes';
 
   return `Hola, *${clientName}*, ¿qué tal tu semana?
-Te escribimos de *Servicio al Cliente de Martín Madera Consultores*.
+Te escribimos de *Servicio al Cliente de Raúl Ramírez*.
 
 Solo pasamos a dejarte un recordatorio rápido sobre tu ${paymentConcept} de *${policyType}* del pasado *${dueDate}*, ya que aún nos figura pendiente de aplicación.
 
