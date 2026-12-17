@@ -80,11 +80,78 @@ export function parseCSVFile(
       let currentId = startId;
       const imported: Policy[] = [];
 
-      for (let i = 1; i < data.length; i++) {
-        const row = data[i];
-        if (!row || row.length < 2 || !row[0] || !row[1]) continue;
+      const normalizeHeader = (text: string) =>
+        (text || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .trim();
 
-        let fechaEmision = (row[8] || '').trim();
+      // Buscar automáticamente la fila de encabezados (salta títulos como "MINA DE ORO")
+      let headerRowIndex = 0;
+      for (let r = 0; r < Math.min(data.length, 10); r++) {
+        const joined = data[r].map(normalizeHeader).join(' ');
+        if (
+          joined.includes('poliza') &&
+          (joined.includes('contratante') || joined.includes('plan') || joined.includes('clave'))
+        ) {
+          headerRowIndex = r;
+          break;
+        }
+      }
+
+      const headers = (data[headerRowIndex] || []).map(normalizeHeader);
+      const findCol = (keywords: string[], fallback: number): number => {
+        const idx = headers.findIndex((h) => keywords.some((k) => h === k || h.includes(k)));
+        return idx >= 0 ? idx : fallback;
+      };
+
+      const colClave = findCol(['clave de asesor', 'clave'], 0);
+      const colPoliza = findCol(['numero de poliza', 'poliza'], 1);
+      const colContratante = findCol(['contratante'], 2);
+      const colAsegurado = findCol(['persona asegurada', 'asegurado'], 3);
+      const colTelefono = headers.findIndex((h) => h === 'telefono' || h === 'tel' || h === 'celular');
+      const colPlan = findCol(['nombre del plan', 'plan'], colTelefono >= 0 ? 5 : 4);
+      const colMetodo = findCol(['metodo de pago', 'metodo'], colTelefono >= 0 ? 6 : 5);
+      const colForma = findCol(['forma de pago', 'forma'], colTelefono >= 0 ? 7 : 6);
+      const colEstatus = findCol(['estatus', 'estado'], colTelefono >= 0 ? 8 : 7);
+      const colFecha = findCol(['fecha de emision', 'emision'], colTelefono >= 0 ? 9 : 8);
+      const colDiaCobro = findCol(['dia de cobro', 'fecha de cobro', 'cobro'], colTelefono >= 0 ? 10 : 9);
+      const colComentarios = headers.findIndex((h) => h.includes('comentario') || h.includes('bitacora'));
+
+      const monthCols = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'].map(
+        (m) => headers.findIndex((h) => h === m || h.startsWith(m + ' '))
+      );
+
+      const getMonthVal = (row: string[], index: number): MonthStatus => {
+        if (index < 0) return '';
+        const val = row[index]?.trim();
+        if (
+          val &&
+          [
+            'Pagado',
+            'Pendiente',
+            'Avisado',
+            'No contesta',
+            'Subsecuente',
+            'No seguirá pagando',
+          ].includes(val)
+        ) {
+          return val as MonthStatus;
+        }
+        return '';
+      };
+
+      for (let i = headerRowIndex + 1; i < data.length; i++) {
+        const row = data[i];
+        if (!row || row.length < 2) continue;
+
+        const clave = (row[colClave] || '').trim();
+        const poliza = (row[colPoliza] || '').trim();
+        if (!clave && !poliza) continue;
+        if (normalizeHeader(poliza).includes('poliza')) continue;
+
+        let fechaEmision = (row[colFecha] || '').trim();
         if (fechaEmision.includes('/')) {
           const parts = fechaEmision.split('/');
           if (parts.length === 3) {
@@ -96,39 +163,10 @@ export function parseCSVFile(
           }
         }
 
-        const getMonthVal = (index: number): MonthStatus => {
-          const val = row[index]?.trim();
-          if (
-            val &&
-            [
-              'Pagado',
-              'Pendiente',
-              'Avisado',
-              'No contesta',
-              'Subsecuente',
-              'No seguirá pagando',
-            ].includes(val)
-          ) {
-            return val as MonthStatus;
-          }
-          return '';
-        };
-
-        const isPhoneInCol4 =
-          row[4] &&
-          (row[4].trim().startsWith('+') ||
-            (/^\+?[\d\s\-()]{7,}$/.test(row[4].trim()) &&
-              !['Alfa', 'Integro', 'Objetivo', 'Plan', 'Gastos'].some((k) =>
-                row[4].includes(k)
-              )));
-
         let rawPhone = '';
         let prefijo = '+52';
-        let offset = 0;
-
-        if (isPhoneInCol4) {
-          offset = 1;
-          const phoneCell = row[4].trim();
+        if (colTelefono >= 0 && row[colTelefono]) {
+          const phoneCell = row[colTelefono].trim();
           if (phoneCell.startsWith('+')) {
             const spaceIdx = phoneCell.indexOf(' ');
             if (spaceIdx > 0) {
@@ -143,8 +181,7 @@ export function parseCSVFile(
           }
         }
 
-        const hasExtendedCols = row.length >= 22 + offset;
-        const rawComentarios = (hasExtendedCols ? row[22 + offset] : row[9 + offset])?.trim() || '';
+        const rawComentarios = colComentarios >= 0 ? (row[colComentarios] || '').trim() : '';
 
         const initialBitacora: CommentEntry[] = rawComentarios
           ? [
@@ -161,32 +198,32 @@ export function parseCSVFile(
 
         const newPolicy: Policy = {
           id: currentId++,
-          clave: (row[0] || '').trim(),
-          poliza: (row[1] || '').trim(),
-          contratante: (row[2] || '').trim(),
-          asegurado: (row[3] || '').trim(),
+          clave,
+          poliza,
+          contratante: (row[colContratante] || '').trim(),
+          asegurado: (row[colAsegurado] || '').trim(),
           telefono: rawPhone,
           prefijoTelefono: prefijo,
-          plan: (row[4 + offset] || '').trim(),
-          metodo: (row[5 + offset] || '').trim() || 'Cargo automático',
-          forma: (row[6 + offset] || '').trim() || 'Mensual',
-          estatus: (row[7 + offset] || '').trim() || 'En Vigor',
+          plan: (row[colPlan] || '').trim(),
+          metodo: (row[colMetodo] || '').trim() || 'Cargo automático',
+          forma: (row[colForma] || '').trim() || 'Mensual',
+          estatus: (row[colEstatus] || '').trim() || 'En Vigor',
           fecha: fechaEmision,
-          fechaCobro: (hasExtendedCols ? row[9 + offset] : '')?.trim() || '',
+          fechaCobro: (row[colDiaCobro] || '').trim(),
           comentarios: rawComentarios,
           bitacora: initialBitacora,
-          ene: hasExtendedCols ? getMonthVal(10 + offset) : '',
-          feb: hasExtendedCols ? getMonthVal(11 + offset) : '',
-          mar: hasExtendedCols ? getMonthVal(12 + offset) : '',
-          abr: hasExtendedCols ? getMonthVal(13 + offset) : '',
-          may: hasExtendedCols ? getMonthVal(14 + offset) : '',
-          jun: hasExtendedCols ? getMonthVal(15 + offset) : '',
-          jul: hasExtendedCols ? getMonthVal(16 + offset) : '',
-          ago: hasExtendedCols ? getMonthVal(17 + offset) : '',
-          sep: hasExtendedCols ? getMonthVal(18 + offset) : '',
-          oct: hasExtendedCols ? getMonthVal(19 + offset) : '',
-          nov: hasExtendedCols ? getMonthVal(20 + offset) : '',
-          dic: hasExtendedCols ? getMonthVal(21 + offset) : '',
+          ene: getMonthVal(row, monthCols[0]),
+          feb: getMonthVal(row, monthCols[1]),
+          mar: getMonthVal(row, monthCols[2]),
+          abr: getMonthVal(row, monthCols[3]),
+          may: getMonthVal(row, monthCols[4]),
+          jun: getMonthVal(row, monthCols[5]),
+          jul: getMonthVal(row, monthCols[6]),
+          ago: getMonthVal(row, monthCols[7]),
+          sep: getMonthVal(row, monthCols[8]),
+          oct: getMonthVal(row, monthCols[9]),
+          nov: getMonthVal(row, monthCols[10]),
+          dic: getMonthVal(row, monthCols[11]),
           updatedBy: 'Importación CSV',
           updatedAt: new Date().toISOString().replace('T', ' ').substring(0, 16),
         };
@@ -205,7 +242,6 @@ export function parseCSVFile(
     },
   });
 }
-
 /**
  * Parses a JSON backup or database file.
  * Supports array of policies, wrapped objects ({ policies: [...] }, { cartera: [...] }), or ID-indexed maps.
