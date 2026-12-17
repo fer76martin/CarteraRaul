@@ -1,0 +1,168 @@
+{
+  "entities": {
+    "Policy": {
+      "title": "Policy",
+      "description": "Póliza de seguro de la cartera de clientes",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "number",
+          "description": "Identificador numérico de la póliza"
+        },
+        "clave": {
+          "type": "string",
+          "description": "Clave del asesor",
+          "maxLength": 64
+        },
+        "poliza": {
+          "type": "string",
+          "description": "Número de póliza",
+          "maxLength": 64
+        },
+        "contratante": {
+          "type": "string",
+          "description": "Nombre del contratante",
+          "maxLength": 256
+        },
+        "asegurado": {
+          "type": "string",
+          "description": "Nombre de la persona asegurada principal",
+          "maxLength": 256
+        },
+        "telefono": {
+          "type": "string",
+          "description": "Número de teléfono del cliente",
+          "maxLength": 32
+        },
+        "prefijoTelefono": {
+          "type": "string",
+          "description": "Prefijo internacional de país (ej. +52)",
+          "maxLength": 10
+        },
+        "plan": {
+          "type": "string",
+          "description": "Nombre del plan de seguro",
+          "maxLength": 128
+        },
+        "metodo": {
+          "type": "string",
+          "description": "Método de pago",
+          "maxLength": 64
+        },
+        "forma": {
+          "type": "string",
+          "description": "Forma o frecuencia de pago",
+          "maxLength": 64
+        },
+        "estatus": {
+          "type": "string",
+          "description": "Estatus de la póliza (En Vigor, Anulada, Prorrogado)",
+          "maxLength": 64
+        },
+        "fecha": {
+          "type": "string",
+          "description": "Fecha de emisión en formato YYYY-MM-DD",
+          "maxLength": 32
+        },
+        "fechaCobro": {
+          "type": "string",
+          "description": "Día del mes en que se efectúa el cobro (1-31)",
+          "maxLength": 8
+        },
+        "comentarios": {
+          "type": "string",
+          "description": "Último comentario o resumen de seguimiento",
+          "maxLength": 2048
+        },
+        "bitacora": {
+          "type": "array",
+          "description": "Historial de notas de seguimiento con autor y fecha"
+        },
+        "ene": { "type": "string", "maxLength": 64 },
+        "feb": { "type": "string", "maxLength": 64 },
+        "mar": { "type": "string", "maxLength": 64 },
+        "abr": { "type": "string", "maxLength": 64 },
+        "may": { "type": "string", "maxLength": 64 },
+        "jun": { "type": "string", "maxLength": 64 },
+        "jul": { "type": "string", "maxLength": 64 },
+        "ago": { "type": "string", "maxLength": 64 },
+        "sep": { "type": "string", "maxLength": 64 },
+        "oct": { "type": "string", "maxLength": 64 },
+        "nov": { "type": "string", "maxLength": 64 },
+        "dic": { "type": "string", "maxLength": 64 },
+        "updatedBy": {
+          "type": "string",
+          "description": "Nombre o correo de la persona que realizó la última actualización",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Fecha y hora de la última modificación",
+          "maxLength": 64
+        }
+      },
+      "required": ["poliza", "contratante", "plan"]
+    },
+    "AppUser": {
+      "title": "AppUser",
+      "description": "Usuario autorizado para acceder al sistema de cartera de pólizas",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Identificador único del usuario",
+          "maxLength": 128
+        },
+        "username": {
+          "type": "string",
+          "description": "Nombre de usuario para iniciar sesión",
+          "maxLength": 64
+        },
+        "password": {
+          "type": "string",
+          "description": "Contraseña asignada al usuario (consultable por el usuario maestro)",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Nombre completo del asesor mostrado en bitácora y registros",
+          "maxLength": 128
+        },
+        "role": {
+          "type": "string",
+          "enum": ["master", "advisor"],
+          "description": "Rol de acceso: master (administrador) o advisor (asesor)"
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Indica si la cuenta está activa"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Fecha de creación",
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Fecha de última actualización",
+          "maxLength": 64
+        }
+      },
+      "required": ["id", "username", "password", "displayName", "role", "active"]
+    }
+  },
+  "firestore": {
+    "/policies/{policyId}": {
+      "schema": "Policy",
+      "description": "Colección de pólizas de la cartera compartida de Martin Madera Consultores"
+    },
+    "/app_users/{userId}": {
+      "schema": "AppUser",
+      "description": "Usuarios y credenciales del sistema administrados por el usuario maestro"
+    },
+    "/settings/{docId}": {
+      "schema": "Policy",
+      "description": "Configuración compartida del sistema"
+    }
+  }
+}

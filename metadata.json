@@ -1,0 +1,8 @@
+{
+  "name": "Cartera de Pólizas - Gestión de Seguros",
+  "description": "Sistema para el control y seguimiento de cartera de pólizas de seguros, cobranza mensual, renovaciones e importación/exportación.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
