@@ -7,7 +7,7 @@ interface LogoMMCProps {
 }
 
 const LOGO_STORAGE_KEY = 'raul_custom_brand_logo_base64';
-const DEFAULT_LOGO_URL = `${import.meta.env.BASE_URL}Logo_Estrategia_Instagram_WhatsApp_1080x1080.jpg`;
+const DEFAULT_LOGO_URL = `${import.meta.env.BASE_URL}Logo_Estrategia_Instagram_WhatsApp_1080x1080.png`;
 
 export const LogoMMC: React.FC<LogoMMCProps> = ({
   className = 'h-11 sm:h-12 w-auto',
