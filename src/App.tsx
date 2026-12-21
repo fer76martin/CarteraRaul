@@ -88,6 +88,15 @@ export default function App() {
     fileName: string;
     policies: Policy[];
   } | null>(null);
+  const [searchText, setSearchText] = useState('');
+  const [debouncedSearchText, setDebouncedSearchText] = useState('');
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearchText(searchText);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [searchText]);
 
   // Filter States
   const [searchText, setSearchText] = useState('');
@@ -409,7 +418,7 @@ export default function App() {
 
   // Filtered Policies
   const filteredPolicies = useMemo(() => {
-    const search = searchText.toLowerCase().trim();
+    const search = debouncedSearchText.toLowerCase().trim();
     const claveFilter = selectedClave.trim();
     const planFilter = selectedPlan.toLowerCase().trim();
     const formaFilter = selectedForma.toLowerCase().trim();
@@ -484,7 +493,7 @@ export default function App() {
     });
   }, [
     policies,
-    searchText,
+    debouncedSearchText,
     selectedClave,
     selectedPlan,
     selectedForma,
@@ -857,7 +866,7 @@ export default function App() {
   };
 
   const handleResetFilters = () => {
-    setSearchText('');
+    setDebouncedSearchText('');
     setSelectedClave('');
     setSelectedPlan('');
     setSelectedForma('');
@@ -999,6 +1008,7 @@ export default function App() {
               onOpenBitacora={(p) => setBitacoraPolicy(p)}
               onOpenWhatsApp={(p) => setWhatsappPolicy(p)}
               activeRenewalMonth={selectedMesRenovacion}
+              filterKey={`${debouncedSearchText}|${selectedClave}|${selectedPlan}|${selectedForma}|${selectedEstatus}|${selectedMesRenovacion}|${sortColumn || ''}|${sortDirection}`}
             />
           </>
         )}
