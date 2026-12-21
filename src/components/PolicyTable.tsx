@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import {
   Policy,
   MonthKey,
@@ -267,6 +267,7 @@ interface PolicyTableProps {
   onOpenBitacora: (policy: Policy) => void;
   onOpenWhatsApp?: (policy: Policy) => void;
   activeRenewalMonth?: string;
+  filterKey?: string;
 }
 
 export const PolicyTable: React.FC<PolicyTableProps> = ({
@@ -281,6 +282,7 @@ export const PolicyTable: React.FC<PolicyTableProps> = ({
   onOpenBitacora,
   onOpenWhatsApp,
   activeRenewalMonth,
+  filterKey,
 }) => {
   const tableContainerRef = useRef<HTMLDivElement>(null);
   const bottomScrollRef = useRef<HTMLDivElement>(null);
@@ -292,6 +294,35 @@ export const PolicyTable: React.FC<PolicyTableProps> = ({
   const [scrollLeft, setScrollLeft] = useState(0);
   const [isTableInView, setIsTableInView] = useState(true);
   const [isBarMinimized, setIsBarMinimized] = useState(false);
+  // Paginación para agilidad con carteras grandes
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filterKey, pageSize]);
+
+  const totalPages = Math.max(1, Math.ceil(policies.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const paginatedPolicies = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return policies.slice(start, start + pageSize);
+  }, [policies, safePage, pageSize]);
+
+  const handleGoToPage = (page: number) => {
+    const clamped = Math.max(1, Math.min(page, totalPages));
+    setCurrentPage(clamped);
+    if (tableContainerRef.current) {
+      tableContainerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   // References for robust scroll coordination without cancellation loops
   const animationFrameRef = useRef<number | null>(null);
