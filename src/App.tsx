@@ -88,6 +88,7 @@ export default function App() {
     fileName: string;
     policies: Policy[];
   } | null>(null);
+  // Filter States
   const [searchText, setSearchText] = useState('');
   const [debouncedSearchText, setDebouncedSearchText] = useState('');
 
@@ -97,9 +98,6 @@ export default function App() {
     }, 250);
     return () => window.clearTimeout(timer);
   }, [searchText]);
-
-  // Filter States
-  const [searchText, setSearchText] = useState('');
   const [selectedClave, setSelectedClave] = useState('');
   const [selectedPlan, setSelectedPlan] = useState('');
   const [selectedForma, setSelectedForma] = useState('');
@@ -866,6 +864,7 @@ export default function App() {
   };
 
   const handleResetFilters = () => {
+    setSearchText('');
     setDebouncedSearchText('');
     setSelectedClave('');
     setSelectedPlan('');
