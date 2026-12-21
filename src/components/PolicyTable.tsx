@@ -864,7 +864,7 @@ export const PolicyTable: React.FC<PolicyTableProps> = ({
                 </td>
               </tr>
             ) : (
-              policies.map((p, idx) => {
+              paginatedPolicies.map((p, idx) => {
                 const isEven = idx % 2 === 0;
                 const rowBg = isEven ? 'bg-white' : 'bg-slate-50/50';
 
